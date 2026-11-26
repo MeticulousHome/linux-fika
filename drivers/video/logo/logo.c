@@ -13,6 +13,7 @@
 #include <linux/linux_logo.h>
 #include <linux/stddef.h>
 #include <linux/module.h>
+#include <linux/string.h>
 
 #ifdef CONFIG_M68K
 #include <asm/setup.h>
@@ -21,6 +22,22 @@
 static bool nologo;
 module_param(nologo, bool, 0);
 MODULE_PARM_DESC(nologo, "Disables startup logo");
+
+#ifdef CONFIG_LOGO_METICULOUS_CLUT224
+/*
+ * The Dial's theme. "meticulous.theme=light" on the command line (U-Boot appends it from its kernelargs, which
+ * the machine keeps equal to the Dial's theme) picks the light logo: the boot then stays light from the first
+ * picture, through the splash, into the Dial.
+ */
+static bool meticulous_light;
+
+static int __init meticulous_theme_setup(char *str)
+{
+	meticulous_light = !strcmp(str, "light");
+	return 1;
+}
+__setup("meticulous.theme=", meticulous_theme_setup);
+#endif
 
 /*
  * Logos are located in the initdata, and will be freed in kernel_init.
@@ -101,8 +118,8 @@ const struct linux_logo * __ref fb_find_logo(int depth)
 		logo = &logo_superh_clut224;
 #endif
 #ifdef CONFIG_LOGO_METICULOUS_CLUT224
-		/* Meticulous Company logo */
-		logo = &logo_meticulous_clut224;
+		/* Meticulous Company logo, for the Dial's theme */
+		logo = meticulous_light ? &logo_meticulous_light_clut224 : &logo_meticulous_clut224;
 #endif
 	}
 	return logo;
